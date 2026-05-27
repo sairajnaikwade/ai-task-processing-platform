@@ -11,6 +11,18 @@ const connectDB = async () => {
   try {
     await mongoose.connect(mongoURI, options);
     console.log('MongoDB successfully connected.');
+    
+    // Seed Demo User
+    const User = require('../models/User');
+    const demoEmail = 'demo@example.com';
+    const demoExists = await User.findOne({ email: demoEmail });
+    if (!demoExists) {
+      await User.create({
+        email: demoEmail,
+        password: 'demouser123'
+      });
+      console.log('Demo user seeded successfully (demo@example.com / demouser123).');
+    }
   } catch (err) {
     console.error(`MongoDB connection error: ${err.message}`);
     // Wait and retry instead of exiting immediately (critical for K8s startup coordination)

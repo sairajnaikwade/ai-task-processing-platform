@@ -28,6 +28,18 @@ const Login = ({ onNavigate }) => {
     }
   };
 
+  const handleDemoLogin = async () => {
+    try {
+      setError('');
+      setIsSubmitting(true);
+      await login('demo@example.com', 'demouser123');
+    } catch (err) {
+      setError(err.message || 'Failed to authenticate with demo account.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   return (
     <div className="auth-container">
       <div className="glass-card auth-card">
@@ -107,6 +119,17 @@ const Login = ({ onNavigate }) => {
           >
             {isSubmitting ? 'Authenticating...' : 'Sign In'}
             {!isSubmitting && <ArrowRight size={18} />}
+          </button>
+
+          <button 
+            type="button" 
+            onClick={handleDemoLogin}
+            className="btn btn-secondary" 
+            style={{ width: '100%', padding: '14px', marginTop: '12px', borderColor: 'rgba(99, 102, 241, 0.3)', color: '#8b5cf6', display: 'flex', gap: '8px' }}
+            disabled={isSubmitting}
+          >
+            <Cpu size={16} />
+            <span>Instant Demo Access</span>
           </button>
         </form>
 

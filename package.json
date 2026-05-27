@@ -1,0 +1,16 @@
+{
+  "name": "ai-task-orchestrator",
+  "version": "1.0.0",
+  "description": "Root orchestrator for MERN AI Task Processing Platform",
+  "main": "index.js",
+  "scripts": {
+    "install:all": "npm install --prefix backend && npm install --prefix frontend",
+    "dev:backend": "npm run dev --prefix backend",
+    "dev:frontend": "npm run dev --prefix frontend",
+    "dev": "concurrently --kill-others-on-fail \"npm:dev:backend\" \"npm:dev:frontend\""
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  },
+  "private": true
+}

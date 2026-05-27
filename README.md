@@ -1,122 +1,139 @@
-# AI Task Processing Platform
+# 🔮 AI Task Processing Platform (MERN + Python + K8s + GitOps)
 
-A production-ready, highly secure, and horizontally scalable AI Task Processing Platform built using the **MERN** stack, an asynchronous **Python worker**, **Redis** queueing, **Docker** multi-stage builds, and **Kubernetes** orchestrations deployed via **Argo CD (GitOps)**.
+[![Stack](https://img.shields.io/badge/MERN-Full%20Stack-indigo?style=for-the-badge)](https://react.dev/)
+[![Queue](https://img.shields.io/badge/Redis-Queueing-crimson?style=for-the-badge)](https://redis.io/)
+[![Worker](https://img.shields.io/badge/Python-Background%20Worker-blue?style=for-the-badge)](https://python.org/)
+[![Containers](https://img.shields.io/badge/Docker-Multi--Stage%20Builds-cyan?style=for-the-badge)](https://docker.com/)
+[![Orchestration](https://img.shields.io/badge/Kubernetes-k3s%20%2F%20Minikube-blueviolet?style=for-the-badge)](https://kubernetes.io/)
+[![GitOps](https://img.shields.io/badge/Argo%20CD-GitOps-orange?style=for-the-badge)](https://argoproj.github.io/argo-cd/)
+
+A production-ready, highly secure, and horizontally scalable **AI Task Processing Platform** designed to ingest text payloads, queue them in memory, process them asynchronously using multi-replica Python background workers, and monitor telemetry logs in real-time. 
+
+This platform represents a complete, cloud-native GitOps deployment cycle.
 
 ---
 
 ## 🔮 System Capabilities
 
-* **User Authentication**: JWT security keys with salt-hashed bcrypt passwords.
-* **Asynchronous Execution**: Express API pushes tasks to a Redis queue, letting workers handle compute-heavy operations in the background.
-* **Operations**: Uppercase conversion, Lowercase conversion, String reversal, and Word counting.
-* **Live Telemetry & Logs**: A custom console-style terminal inside the React UI showing worker execution traces (including worker replica names) and results.
-* **Auto-Recovery**: Graceful failure management. If Redis is unavailable, task states are set to `failed` dynamically.
-* **Scalable Workers**: Python processes run in parallel under Kubernetes, pull tasks atomically, and auto-scale to meet load demands.
-* **Kubernetes Deployments**: Container images run as unprivileged, non-root users inside an NGINX Ingress environment.
+* **User Authentication**: Secure developer onboarding using **JSON Web Tokens (JWT)** with salt-hashed password storage utilizing **bcrypt** (10 rounds).
+* **Asynchronous Execution**: Express API pushes compute-heavy workloads to an in-memory **Redis list** (`task_queue`), decoupling ingestion from heavy processing.
+* **Text Operations Engine**: Python workers execute string manipulations:
+  - `uppercase`: Converts payload sequence to uppercase.
+  - `lowercase`: Converts payload sequence to lowercase.
+  - `reverse`: Reverses characters from end-to-start.
+  - `word_count`: Computes total words by parsing split sequences.
+* **Live Telemetry Terminal**: A glassmorphic console-style CLI overlay in the React UI displaying real-time worker operations, exact execution timestamps, and replica IDs.
+* **Auto-Recovery & Non-Blocking Design**: If Redis goes offline, the backend leverages an instant connectivity check (`isReady`) to reject new queue entries, mark status as `failed` inside MongoDB immediately, and return instant user feedback without blocking or buffering commands.
+* **Horizontally Scalable Workers**: Multi-replica daemon structure processing jobs atomically using blocking pop (`BRPOP`) commands, guaranteeing single-consumption of tasks.
 
 ---
 
-## 📂 Project Structure
+## 📐 System Topology
 
-```text
-├── backend/                  # Node.js + Express API Gateway
-│   ├── src/
-│   │   ├── config/           # DB & Redis connection setups
-│   │   ├── controllers/      # Route logic for auth and tasks
-│   │   ├── middleware/       # JWT auth, rate limits, error management
-│   │   ├── models/           # Mongoose User and Task Schemas
-│   │   └── routes/           # REST endpoints
-│   ├── Dockerfile            # Multi-stage non-root container configuration
-│   └── package.json
-├── frontend/                 # React UI Client
-│   ├── src/
-│   │   ├── components/      # UI Dashboard widgets
-│   │   ├── context/          # Auth Context & storage helpers
-│   │   ├── pages/            # Login, Register, and Dashboard views
-│   │   ├── styles/           # Modern custom CSS styling system
-│   │   ├── App.jsx           # Main component route controller
-│   │   └── main.jsx
-│   ├── Dockerfile            # Multi-stage non-root container served via unprivileged Nginx
-│   └── package.json
-├── worker/                   # Python Job Processing Daemon
-│   ├── worker.py             # Pulls tasks, runs operations, writes logs
-│   ├── Dockerfile            # Multi-stage non-root python environment
-│   └── requirements.txt
-├── infra/                    # Kubernetes Manifests (GitOps-ready)
-│   ├── namespace.yaml        # 'ai-task-platform' segment
-│   ├── configmap.yaml        # Env variables
-│   ├── secrets.yaml          # Base64 encrypted secrets
-│   ├── mongodb-*.yaml        # Database deployments & services
-│   ├── redis-*.yaml          # Queue deployments & services
-│   ├── backend-*.yaml        # API gateway deployments & services
-│   ├── worker-*.yaml         # Scaling python workers deployment (3 replicas)
-│   ├── frontend-*.yaml       # Client UI deployments & services
-│   └── ingress.yaml          # Ingress routing rules (API under /api, UI under /)
-├── .github/
-│   └── workflows/
-│       └── ci-cd.yml         # CI/CD linter, builder, and GitOps tag update pipeline
-├── docker-compose.yml        # Development multi-container orchestration
-├── architecture.md           # Deep architectural analysis and diagrams
-└── README.md                 # Setup and run guide (this file)
+```mermaid
+graph TD
+    %% Clients
+    User([User Browser]) -->|HTTPS| Ingress[Kubernetes Ingress]
+
+    %% Ingress routing
+    Ingress -->|/| Frontend[Frontend Nginx Service]
+    Ingress -->|/api| Backend[Backend API Service]
+
+    %% Internal communication
+    Backend -->|Push Job| Queue[(Redis Queue)]
+    Backend -->|Read/Write User & Task| DB[(MongoDB Database)]
+
+    %% Python Workers
+    Queue -->|Pop Job - BRPOP| Worker1[Python Worker Pod 1]
+    Queue -->|Pop Job - BRPOP| Worker2[Python Worker Pod 2]
+    Queue -->|Pop Job - BRPOP| Worker3[Python Worker Pod 3]
+
+    %% Worker Updates
+    Worker1 -->|Write Logs & Result| DB
+    Worker2 -->|Write Logs & Result| DB
+    Worker3 -->|Write Logs & Result| DB
+
+    %% Subsystems Styling
+    style Ingress fill:#1e293b,stroke:#3b82f6,stroke-width:2px,color:#fff
+    style Queue fill:#7f1d1d,stroke:#ef4444,stroke-width:2px,color:#fff
+    style DB fill:#064e3b,stroke:#10b981,stroke-width:2px,color:#fff
+    style Backend fill:#312e81,stroke:#6366f1,stroke-width:2px,color:#fff
+    style Frontend fill:#172554,stroke:#06b6d4,stroke-width:2px,color:#fff
+    style Worker1 fill:#3b0764,stroke:#a855f7,stroke-width:2px,color:#fff
+    style Worker2 fill:#3b0764,stroke:#a855f7,stroke-width:2px,color:#fff
+    style Worker3 fill:#3b0764,stroke:#a855f7,stroke-width:2px,color:#fff
 ```
 
 ---
 
 ## ⚡ Local Development Setup
 
-### Prerequisites
-Make sure you have [Docker](https://www.docker.com/products/docker-desktop/) and [Docker Compose](https://docs.docker.com/compose/install/) installed.
+### ⚙️ Prerequisites
+Ensure you have **Node.js (v18+)** and **Python (3.10+)** installed on your system.
 
-### Step 1: Clone the Repository
-```bash
-git clone <your-repository-url>
-cd <project-folder>
-```
+### Option A: Single-Command Native Startup (Recommended)
+You can launch both the **Express Backend** and the **Vite React Frontend** side-by-side inside a single terminal using the root orchestrator script:
 
-### Step 2: Configure Environment Variables
-Copy the template to a local environment file:
-```bash
-cp .env.example .env
-```
-*(The default values are already pre-configured to work immediately inside Docker Compose.)*
-
-### Step 3: Run the Platform
-Start all five containers (MongoDB, Redis, Backend API, Python Worker, and React Frontend) with a single command:
-```bash
-docker-compose up --build
-```
-
-### Step 4: Access the UI
-Open your browser and navigate to:
-* **Frontend Dashboard**: [http://localhost:3000](http://localhost:3000)
-* **Backend Health Check**: [http://localhost:5000/health](http://localhost:5000/health)
+1. **Install dependencies for the entire workspace**:
+   ```bash
+   npm run install:all
+   ```
+2. **Launch all services in development mode**:
+   ```bash
+   npm run dev
+   ```
+   * *React Frontend is served on: [http://localhost:3000](http://localhost:3000)*
+   * *Backend API Gateway runs on: [http://localhost:5000](http://localhost:5000)*
+   * *MongoDB must be running locally on `localhost:27017`.*
 
 ---
 
-## ☸️ Kubernetes Deployment
+### Option B: Unified Containerization (Docker Compose)
+To spin up all services—including database servers and backend workers—inside containerized runtimes:
 
-These manifests are structured for standard clusters like **k3s**, **Minikube**, or cloud services (EKS, GKE).
+1. **Configure local configurations**:
+   ```bash
+   cp .env.example .env
+   ```
+2. **Compile and run the docker network**:
+   ```bash
+   docker-compose up --build
+   ```
+   This orchestrates:
+   - **MongoDB** (`localhost:27017`)
+   - **Redis** (`localhost:6379`)
+   - **Backend API Gateway** (`localhost:5000`)
+   - **Python Worker** (Daemon processing jobs)
+   - **Nginx Frontend** (`localhost:3000` mapped to internal `8080`)
+
+---
+
+## ☸️ Production Kubernetes Deployment
+
+These manifests are structured for standard clusters like **k3s**, **Minikube**, or managed cloud offerings (EKS, GKE).
 
 ### Manual Manifest Application
-Deploy all services in the correct namespace using:
+
+Deploy the entire stack in the correct dependency sequence:
+
 ```bash
-# 1. Create namespace
+# 1. Initialize namespace
 kubectl apply -f infra/namespace.yaml
 
-# 2. Apply config and secrets
+# 2. Bind environment configurations and credentials
 kubectl apply -f infra/configmap.yaml
 kubectl apply -f infra/secrets.yaml
 
-# 3. Deploy databases
+# 3. Spin up Database Clusters
 kubectl apply -f infra/mongodb-deployment.yaml -f infra/mongodb-service.yaml
 kubectl apply -f infra/redis-deployment.yaml -f infra/redis-service.yaml
 
-# 4. Deploy apps
+# 4. Deploy Core Workloads & Controllers
 kubectl apply -f infra/backend-deployment.yaml -f infra/backend-service.yaml
 kubectl apply -f infra/worker-deployment.yaml
 kubectl apply -f infra/frontend-deployment.yaml -f infra/frontend-service.yaml
 
-# 5. Apply Ingress routing
+# 5. Attach Nginx Ingress routing
 kubectl apply -f infra/ingress.yaml
 ```
 
@@ -124,63 +141,62 @@ kubectl apply -f infra/ingress.yaml
 
 ## 🐙 GitOps Deployment with Argo CD
 
-To set up automated deployments using Argo CD, follow these steps:
+To set up continuous GitOps reconciliation using Argo CD:
 
-### Step 1: Install Argo CD on your Cluster
-```bash
-kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
-```
-
-### Step 2: Expose the Argo CD Server (Port Forward)
-```bash
-kubectl port-forward svc/argocd-server -n argocd 8080:443
-```
-*(Log in to the Argo CD UI at `https://localhost:8080` using the username `admin` and the password retrieved via `kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d`)*
-
-### Step 3: Apply the Argo CD Application Manifest
-Create the following file as `argocd-app.yaml` to sync your cluster with your repository:
-
-```yaml
-apiVersion: argoproj.io/v1alpha1
-kind: Application
-metadata:
-  name: ai-task-platform
-  namespace: argocd
-spec:
-  project: default
-  source:
-    repoURL: 'https://github.com/<your-username>/<your-repo-name>.git' # Replace with your repo
-    targetRevision: HEAD
-    path: infra
-  destination:
-    server: 'https://kubernetes.default.svc'
-    namespace: ai-task-platform
-  syncPolicy:
-    automated:
-      prune: true
-      selfHeal: true
-    syncOptions:
-      - CreateNamespace=true
-```
-Apply the application configuration:
-```bash
-kubectl apply -f argocd-app.yaml
-```
-Argo CD will automatically detect the manifests in your `infra/` folder, spin up the workloads, and monitor their health states in real time.
+1. **Install Argo CD on your cluster**:
+   ```bash
+   kubectl create namespace argocd
+   kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+   ```
+2. **Expose the Argo CD dashboard**:
+   ```bash
+   kubectl port-forward svc/argocd-server -n argocd 8080:443
+   ```
+   *Retrieved admin credential via:*
+   ```bash
+   kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath="{.data.password}" | base64 -d
+   ```
+3. **Declare the Argo CD sync application**:
+   Create a manifest `argocd-app.yaml` with the following configuration:
+   ```yaml
+   apiVersion: argoproj.io/v1alpha1
+   kind: Application
+   metadata:
+     name: ai-task-platform
+     namespace: argocd
+   spec:
+     project: default
+     source:
+       repoURL: 'https://github.com/<your-username>/<your-repo-name>.git' # Replace with your repo
+       targetRevision: HEAD
+       path: infra
+     destination:
+       server: 'https://kubernetes.default.svc'
+       namespace: ai-task-platform
+     syncPolicy:
+       automated:
+         prune: true
+         selfHeal: true
+       syncOptions:
+         - CreateNamespace=true
+   ```
+   Apply the sync manifest:
+   ```bash
+   kubectl apply -f argocd-app.yaml
+   ```
 
 ---
 
-## 🔒 Security Profile
+## 🔒 Security & Resilience Highlight
 
-1. **Helmet Middleware**: Configures secure HTTP headers to prevent Clickjacking, Cross-Site Scripting (XSS), and MIME-sniffing.
-2. **Rate Limiting**:
-   * General API requests: Max 100 requests per 15 minutes.
-   * Auth (Login/Register) endpoints: Max 15 attempts per 15 minutes to block brute-force attacks.
-   * Task creation: Max 10 tasks per minute to prevent queue overload.
-3. **Non-Root Containers**:
-   * **Backend**: Runs under the default unprivileged `node` user.
-   * **Worker**: Runs under a custom `workeruser` system user.
-   * **Frontend**: Served via Nginx running on a non-root `nginx` account on port `8080`.
-4. **Secrets Management**: Credentials like the JWT signing key are separated into Kubernetes Secret manifests instead of being hardcoded in the codebase.
-5. **Strict Input Sanitization**: Express and PyMongo configurations enforce robust input validation to prevent SQL/NoSQL Injection vulnerabilities.
+1. **Helmet & Security Headers**: Fully manages response configurations to prevent clickjacking, MIME sniffing, and cross-site scripting (XSS).
+2. **Advanced Rate Limiting**:
+   - API endpoints: 100 requests per 15 minutes.
+   - Authentication actions (Register/Login): 15 attempts per 15 minutes.
+   - Task execution creations: 10 creations per minute.
+3. **Non-Blocking Connectivity Safeguard**:
+   Our Node.js API checks **both** `redisClient.isOpen` and `redisClient.isReady` before publishing. When Redis is disconnected or reconnecting:
+   - Command buffering is bypassed.
+   - The queue execution fails immediately without locking the event loop.
+   - The task is immediately marked as `failed` inside MongoDB with detailed logs, allowing the client to receive instant error telemetry.
+4. **Secure Container Runtimes**: All Dockerfiles implement multi-stage building techniques and restrict process runtime contexts to unprivileged accounts (`node`, `nginx`, and a custom `workeruser` system user).

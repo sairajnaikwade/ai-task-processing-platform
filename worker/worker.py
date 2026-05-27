@@ -24,7 +24,7 @@ logger.info(f"Initializing {WORKER_ID}...")
 
 # Environment variables
 MONGODB_URI = os.getenv("MONGODB_URI", "mongodb://localhost:27017/ai_tasks")
-REDIS_URL = os.getenv("REDIS_URL", "redis://127.0.0.1:6379")
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379")
 QUEUE_NAME = "task_queue"
 
 # Shared flag for graceful shutdown

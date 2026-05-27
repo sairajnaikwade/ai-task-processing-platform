@@ -1,0 +1,38 @@
+# Dependency Directories
+node_modules/
+bower_components/
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.production
+.env.development
+.env.staging
+secrets.yaml
+
+# Python Virtual Environments & Cache
+__pycache__/
+*.py[cod]
+*$py.class
+venv/
+.venv/
+env/
+.env/
+ENV/
+
+# IDE and System Files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+.gemini/
+
+# Build Outputs
+dist/
+build/
+.nyc_output/
+coverage/

@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: ai-task-platform
+data:
+  NODE_ENV: "production"
+  MONGODB_URI: "mongodb://mongodb-service.ai-task-platform.svc.cluster.local:27017/ai_tasks"
+  REDIS_URL: "redis://redis-service.ai-task-platform.svc.cluster.local:6379"
+  PORT: "5000"

@@ -1,0 +1,99 @@
+version: '3.8'
+
+services:
+  # ===================================================
+  # Database Service: MongoDB
+  # ===================================================
+  mongodb:
+    image: mongo:6.0
+    container_name: ai-task-mongodb
+    restart: always
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===================================================
+  # Queueing Service: Redis
+  # ===================================================
+  redis:
+    image: redis:7.0-alpine
+    container_name: ai-task-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ===================================================
+  # API Gateway: Node.js + Express
+  # ===================================================
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai-task-backend
+    restart: always
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=development
+      - MONGODB_URI=mongodb://mongodb:27017/ai_tasks
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=super_developer_secret_jwt_token_key_2026
+      - JWT_EXPIRES_IN=24h
+      - CORS_ORIGIN=*
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ===================================================
+  # Background Process: Python Worker
+  # ===================================================
+  worker:
+    build:
+      context: ./worker
+      dockerfile: Dockerfile
+    container_name: ai-task-worker
+    restart: always
+    environment:
+      - MONGODB_URI=mongodb://mongodb:27017/ai_tasks
+      - REDIS_URL=redis://redis:6379
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  # ===================================================
+  # Client Console: React (Vite)
+  # ===================================================
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ai-task-frontend
+    restart: always
+    ports:
+      - "3000:8080"
+    depends_on:
+      - backend
+
+volumes:
+  mongodb_data:
+    driver: local
+  redis_data:
+    driver: local

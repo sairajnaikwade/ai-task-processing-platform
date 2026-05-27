@@ -36,3 +36,6 @@ dist/
 build/
 .nyc_output/
 coverage/
+
+# Local database binary server
+redis-bin/

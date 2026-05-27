@@ -40,8 +40,8 @@ exports.createTask = async (req, res, next) => {
 
     // 3. Push to Redis queue with error handling if Redis is down
     try {
-      if (!redisClient.isOpen) {
-        throw new Error('Redis connection is closed');
+      if (!redisClient.isOpen || !redisClient.isReady) {
+        throw new Error('Redis connection is closed or not ready');
       }
 
       await redisClient.lPush('task_queue', queuePayload);
